@@ -1,3 +1,8 @@
+
+from django.contrib.auth.models import User
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from .forms import RegistrationForm
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from django.contrib import messages
@@ -5,6 +10,105 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.core.mail import send_mail
 from .models import Booking, Customer, Room
 import random
+
+
+def register(request):
+    """Register a new customer and send an email verification code."""
+
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+
+        if form.is_valid():
+            user = form.save(commit=False)
+            user.email = form.cleaned_data["email"]
+            user.is_active = False
+            user.save()
+
+            verification_code = str(random.randint(100000, 999999))
+
+            request.session["registration_code"] = verification_code
+            request.session["registration_expiry"] = (
+                datetime.now().timestamp() + 600
+            )
+            request.session["registration_user_id"] = user.id
+            request.session["registration_name"] = form.cleaned_data["name"]
+            request.session["registration_phone"] = form.cleaned_data["phone"]
+
+            send_mail(
+                "BLBC Account Verification",
+                f"Your verification code is: {verification_code}",
+                "welch.antony@gmail.com",
+                [user.email],
+            )
+
+            messages.success(
+                request,
+                "A verification code has been sent to your email address.",
+            )
+            return redirect("register_verification")
+
+    else:
+        form = RegistrationForm()
+
+    return render(
+        request,
+        "bookings/register.html",
+        {"form": form},
+    )
+
+
+def register_verification(request):
+    """Verify a new customer's email address."""
+
+    if request.method == "POST":
+        code = request.POST.get("code", "").strip()
+        saved_code = request.session.get("registration_code")
+        expiry = request.session.get("registration_expiry")
+
+        if not expiry or datetime.now().timestamp() > expiry:
+            messages.error(
+                request,
+                "Your verification code has expired. Please register again.",
+            )
+            return redirect("register")
+
+        if code == saved_code and saved_code:
+            user_id = request.session.get("registration_user_id")
+            user = get_object_or_404(User, id=user_id, is_active=False)
+
+            user.is_active = True
+            user.save()
+
+            Customer.objects.create(
+                user=user,
+                name=request.session["registration_name"],
+                phone=request.session["registration_phone"],
+                email=user.email,
+            )
+
+            login(request, user)
+
+            for key in [
+                "registration_code",
+                "registration_expiry",
+                "registration_user_id",
+                "registration_name",
+                "registration_phone",
+            ]:
+                request.session.pop(key, None)
+
+            messages.success(
+                request,
+                "Your account has been verified. Welcome!",
+            )
+            return redirect("home")
+
+        messages.error(request, "Invalid verification code.")
+
+    return render(
+        request,
+        "bookings/register_verification.html",
+    )
 
 
 def home(request):
@@ -15,10 +119,19 @@ def home(request):
     return render(request, "bookings/home.html", {"rooms": rooms})
 
 
+@login_required
 def booking(request):
-    """Display the booking page and handle booking submissions."""
+    """Allow a logged-in customer to make a room booking."""
+
+    customer = request.user.customer
+
     if request.method == "POST":
-        room = Room.objects.get(id=request.POST.get("room"))
+        room = get_object_or_404(
+            Room,
+            id=request.POST.get("room"),
+            available=True,
+        )
+
         date_value = request.POST.get("date")
         start_time = request.POST.get("start_time")
         end_time = request.POST.get("end_time")
@@ -32,6 +145,7 @@ def booking(request):
                 request,
                 "You cannot book a date in the past.",
             )
+
         elif (
             booking_date == date.today()
             and start_time <= datetime.now().strftime("%H:%M")
@@ -40,15 +154,17 @@ def booking(request):
                 request,
                 "You cannot book a time that has already passed.",
             )
+
         elif end_time <= start_time:
             messages.error(
                 request,
                 "The end time must be after the start time.",
             )
+
         else:
             overlapping_booking = Booking.objects.filter(
                 room=room,
-                date=date_value,
+                date=booking_date,
                 start_time__lt=end_time,
                 end_time__gt=start_time,
             ).exists()
@@ -58,42 +174,64 @@ def booking(request):
                     request,
                     "This room is already booked for the selected time.",
                 )
+
             else:
-                verification_code = str(random.randint(100000, 999999))
-                request.session["verification_code"] = verification_code
-                request.session["verification_expiry"] = (
-                    datetime.now().timestamp() + 600
-                )
-                request.session["booking_data"] = {
-                    "name": request.POST.get("name"),
-                    "phone": request.POST.get("phone"),
-                    "email": request.POST.get("email"),
-                    "room": room.id,
-                    "date": date_value,
-                    "start_time": start_time,
-                    "end_time": end_time,
-                }
-
-                send_mail(
-                    "BLBC Email Verification",
-                    f"Your verification code is: {verification_code}",
-                    "welch.antony@gmail.com",
-                    [request.POST.get("email")],
-                    )
-
                 start = datetime.strptime(start_time, "%H:%M")
                 end = datetime.strptime(end_time, "%H:%M")
 
                 duration = Decimal(
                     (end - start).total_seconds()
                 ) / Decimal(3600)
+
                 fee = duration * room.hourly_rate
-                request.session["booking_data"]["fee"] = str(fee)
-                return redirect("verification")
+
+                booking_reference = str(
+                    random.randint(100000, 999999)
+                )
+
+                Booking.objects.create(
+                    customer=customer,
+                    room=room,
+                    date=booking_date,
+                    start_time=start_time,
+                    end_time=end_time,
+                    booking_reference=booking_reference,
+                    fee=fee,
+                )
+
+                send_mail(
+                    "BLBC Booking Confirmation",
+                    (
+                        f"Your booking has been received.\n\n"
+                        f"Booking reference: {booking_reference}\n"
+                        f"Room: {room.name}\n"
+                        f"Date: {booking_date}\n"
+                        f"Start time: {start_time}\n"
+                        f"End time: {end_time}\n"
+                        f"Fee: £{fee:.2f}\n\n"
+                        "Your booking is currently pending approval."
+                    ),
+                    "welch.antony@gmail.com",
+                    [customer.email],
+                )
+
+                messages.success(
+                    request,
+                    (
+                        "Your booking has been submitted. "
+                        f"Your reference is {booking_reference}."
+                    ),
+                )
+
+                return redirect("booking")
 
     rooms = Room.objects.filter(available=True)
 
-    return render(request, "bookings/booking.html", {"rooms": rooms})
+    return render(
+        request,
+        "bookings/booking.html",
+        {"rooms": rooms},
+    )
 
 
 def availability(request):
@@ -171,196 +309,35 @@ def availability(request):
     )
 
 
-def verification(request):
-    """Display the verification page and handle verification submissions."""
-    if request.method == "POST":
-        code = request.POST.get("code")
-        saved_code = request.session.get("verification_code")
-        expiry = request.session.get("verification_expiry")
-        if expiry and datetime.now().timestamp() > expiry:
-            messages.error(
-                request,
-                (
-                    "Your verification code has expired. "
-                    "Please request a new code."
-                ),
-            )
-            return redirect("booking")
-
-        if code == saved_code:
-            booking_data = request.session.get("booking_data")
-
-            customer = Customer.objects.filter(
-                email__iexact=booking_data["email"]
-            ).first()
-
-            if customer is None:
-                customer = Customer.objects.create(
-                    name=booking_data["name"],
-                    phone=booking_data["phone"],
-                    email=booking_data["email"],
-                    email_verified=True,
-                )
-
-            room = Room.objects.get(id=booking_data["room"])
-
-            booking_reference = str(random.randint(100000, 999999))
-
-            Booking.objects.create(
-                customer=customer,
-                room=room,
-                date=booking_data["date"],
-                start_time=booking_data["start_time"],
-                end_time=booking_data["end_time"],
-                booking_reference=booking_reference,
-                fee=booking_data["fee"],
-            )
-
-            send_mail(
-                "BLBC Booking Confirmation",
-                (
-                    f"Your booking has been received.\n\n"
-                    f"Booking reference: {booking_reference}\n"
-                    f"Room: {room.name}\n"
-                    f"Date: {booking_data['date']}\n"
-                    f"Start time: {booking_data['start_time']}\n"
-                    f"End time: {booking_data['end_time']}\n"
-                    f"Fee: £{Decimal(booking_data['fee']):.2f}\n\n"
-                    "Your booking is currently pending approval."
-                ),
-                "welch.antony@gmail.com",
-                [booking_data["email"]],
-            )
-
-            del request.session["verification_code"]
-            del request.session["booking_data"]
-            del request.session["verification_expiry"]
-
-            messages.success(
-                request,
-                (
-                    "Your booking has been submitted. "
-                    f"Your booking reference is {booking_reference}."
-                ),
-            )
-
-            return redirect("booking")
-
-        messages.error(
-            request,
-            "Invalid verification code.",
-        )
-
-    return render(request, "bookings/verification.html")
-
-
 def terms(request):
     """Display the terms and conditions page."""
     return render(request, "bookings/terms.html")
 
 
+@login_required
 def manage_bookings(request):
-    """Find a booking using the customer's email and reference."""
+    """Display the logged-in customer's bookings."""
 
-    if request.method == "POST":
-        email = request.POST.get("email", "").strip()
-        booking_reference = request.POST.get(
-            "booking_reference", ""
-        ).strip()
-
-        booking = Booking.objects.filter(
-            customer__email__iexact=email,
-            booking_reference=booking_reference,
-        ).first()
-
-        if booking:
-            verification_code = str(
-                random.randint(100000, 999999)
-            )
-
-            request.session["manage_booking_code"] = (
-                verification_code
-            )
-            request.session["manage_booking_expiry"] = (
-                datetime.now().timestamp() + 600
-            )
-            request.session["manage_booking_id"] = booking.id
-
-            send_mail(
-                "BLBC Booking Verification",
-                f"Your verification code is: {verification_code}",
-                "welch.antony@gmail.com",
-                [booking.customer.email],
-            )
-
-            return redirect("manage_bookings_verification")
-
-        messages.error(
-            request,
-            "We could not find a booking matching those details.",
-        )
-
-    return render(request, "bookings/manage_bookings.html")
-
-
-def manage_bookings_verification(request):
-    """Verify the customer's access to an existing booking."""
-
-    if request.method == "POST":
-        code = request.POST.get("code", "").strip()
-        saved_code = request.session.get("manage_booking_code")
-        expiry = request.session.get("manage_booking_expiry")
-
-        if not expiry or datetime.now().timestamp() > expiry:
-            messages.error(
-                request,
-                "Your verification code has expired. Please try again.",
-            )
-            return redirect("manage_bookings")
-
-        if code == saved_code and saved_code:
-            booking_id = request.session.get("manage_booking_id")
-
-            if not Booking.objects.filter(id=booking_id).exists():
-                messages.error(request, "Booking not found.")
-                return redirect("manage_bookings")
-
-            request.session["authorised_booking_id"] = booking_id
-            request.session["authorised_booking_expiry"] = (
-                datetime.now().timestamp() + 600
-            )
-            del request.session["manage_booking_code"]
-            del request.session["manage_booking_expiry"]
-            del request.session["manage_booking_id"]
-
-            return redirect(
-                "manage_booking_detail",
-                booking_id=booking_id,
-            )
-
-        messages.error(request, "Invalid verification code.")
+    bookings = Booking.objects.filter(
+        customer__user=request.user
+    ).order_by("-date", "-start_time")
 
     return render(
         request,
-        "bookings/manage_bookings_verification.html",
+        "bookings/manage_bookings.html",
+        {"bookings": bookings},
     )
 
 
+@login_required
 def edit_booking(request, booking_id):
     """Allow a verified customer to edit their booking."""
 
-    if (
-        request.session.get("authorised_booking_id") != booking_id
-        or datetime.now().timestamp()
-        > request.session.get("authorised_booking_expiry", 0)
-    ):
-        messages.error(
-            request,
-            "Please verify your booking details again.",
-        )
-        return redirect("manage_bookings")
-
-    booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(
+        Booking,
+        id=booking_id,
+        customer__user=request.user,
+    )
     rooms = Room.objects.filter(available=True)
 
     times = []
@@ -459,8 +436,6 @@ def edit_booking(request, booking_id):
                 "welch.antony@gmail.com",
                 [booking.customer.email],
             )
-            request.session.pop("authorised_booking_id", None)
-            request.session.pop("authorised_booking_expiry", None)
 
             messages.success(
                 request,
@@ -479,21 +454,15 @@ def edit_booking(request, booking_id):
     )
 
 
+@login_required
 def manage_booking_detail(request, booking_id):
-    """Show a verified customer's booking details."""
+    """Show a customer's own booking details."""
 
-    if (
-        request.session.get("authorised_booking_id") != booking_id
-        or datetime.now().timestamp()
-        > request.session.get("authorised_booking_expiry", 0)
-    ):
-        messages.error(
-            request,
-            "Please verify your booking details again.",
-        )
-        return redirect("manage_bookings")
-
-    booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(
+        Booking,
+        id=booking_id,
+        customer__user=request.user,
+    )
 
     return render(
         request,
@@ -502,6 +471,7 @@ def manage_booking_detail(request, booking_id):
     )
 
 
+@login_required
 def delete_booking(request, booking_id):
     """Allow a verified customer to delete their booking."""
 
@@ -511,22 +481,12 @@ def delete_booking(request, booking_id):
             booking_id=booking_id,
         )
 
-    if (
-        request.session.get("authorised_booking_id") != booking_id
-        or datetime.now().timestamp()
-        > request.session.get("authorised_booking_expiry", 0)
-    ):
-        messages.error(
-            request,
-            "Please verify your booking details again.",
-        )
-        return redirect("manage_bookings")
-
-    booking = get_object_or_404(Booking, id=booking_id)
+    booking = get_object_or_404(
+        Booking,
+        id=booking_id,
+        customer__user=request.user,
+    )
     booking.delete()
-
-    request.session.pop("authorised_booking_id", None)
-    request.session.pop("authorised_booking_expiry", None)
 
     messages.success(request, "Your booking has been deleted.")
 

@@ -55,7 +55,10 @@
         until the church reviews the changes.
     </p>
 
-    <a href="{% url 'edit_booking' booking.id %}">Edit Booking</a>
+    <a href="{% url 'edit_booking' booking.id %}"
+        class="btn btn-primary">
+        Edit Booking
+    </a>
 
     <hr>
 
@@ -66,10 +69,14 @@
         method="post"
         action="{% url 'delete_booking' booking.id %}">
         {% csrf_token %}
-        <button type="submit">Confirm Delete</button>
+        <button type="submit" class="btn btn-danger">
+            Confirm Delete
+        </button>
     </form>
 
-    <p><a href="{% url 'home' %}">Return Home</a></p>
+    <p class="mt-3">
+        <a href="{% url 'manage_bookings' %}">Back to My Bookings</a>
+    </p>
 </main>
 {% include 'bookings/footer.html' %}
 </body>

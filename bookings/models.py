@@ -1,13 +1,20 @@
+
+from django.contrib.auth.models import User
 from django.db import models
 
 
 class Customer(models.Model):
     """Model representing a customer."""
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="customer",
+        null=True,
+        blank=True,
+    )
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=20)
     email = models.EmailField()
-    verification_code = models.CharField(max_length=6, blank=True)
-    email_verified = models.BooleanField(default=False)
 
     def __str__(self):
         """Return the string representation of the customer."""

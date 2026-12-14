@@ -3,20 +3,20 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("register/", views.register, name="register"),
+    path(
+        "register/verification/",
+        views.register_verification,
+        name="register_verification",
+    ),
     path("", views.home, name="home"),
     path("booking/", views.booking, name="booking"),
     path("availability/", views.availability, name="availability"),
-    path("verification/", views.verification, name="verification"),
     path("terms/", views.terms, name="terms"),
     path(
         "manage-bookings/",
         views.manage_bookings,
         name="manage_bookings",
-    ),
-    path(
-        "manage-bookings/verification/",
-        views.manage_bookings_verification,
-        name="manage_bookings_verification",
     ),
     path(
         "manage-bookings/detail/<int:booking_id>/",

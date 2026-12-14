@@ -185,3 +185,8 @@ SECURE_SSL_REDIRECT = 'DYNO' in os.environ
 SESSION_COOKIE_SECURE = 'DYNO' in os.environ
 CSRF_COOKIE_SECURE = 'DYNO' in os.environ
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "home"
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
