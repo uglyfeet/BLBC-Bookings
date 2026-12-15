@@ -50,9 +50,15 @@
         {% csrf_token %}
 
         <label for="date">Date:</label>
-        <input type="date" id="date" name="date" required>
+            <input
+            type="date"
+            id="date"
+            name="date"
+            value="{{ selected_date }}"
+            required
+        >
 
-        <br><br>
+<br><br>
 
 <label for="start_time">Start time:</label>
 <select id="start_time" name="start_time" required>
@@ -130,7 +136,10 @@
             <option value="">Please select a room</option>
 
             {% for room in rooms %}
-                <option value="{{ room.id }}">{{ room.name }}</option>
+                <option value="{{ room.id }}"
+                    {% if room.id|stringformat:"s" == selected_room_id %}selected{% endif %}>
+                    {{ room.name }}
+                </option>
             {% endfor %}
 
         </select>

@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 from django.core.mail import send_mail
 from .models import Booking, Customer, Room
+from django.utils.dateparse import parse_date
 import random
 
 
@@ -230,7 +231,11 @@ def booking(request):
     return render(
         request,
         "bookings/booking.html",
-        {"rooms": rooms},
+        {
+            "rooms": rooms,
+            "selected_room_id": request.GET.get("room"),
+            "selected_date": request.GET.get("date", ""),
+        },
     )
 
 
@@ -238,7 +243,13 @@ def availability(request):
     """Display the availability of rooms for a selected date."""
     rooms = Room.objects.filter(available=True)
 
-    selected_date = request.GET.get("date")
+    selected_date = request.GET.get("date") or date.today().isoformat()
+    selected_date_display = ""
+
+    if selected_date:
+        parsed_date = parse_date(selected_date)
+        if parsed_date:
+            selected_date_display = parsed_date.strftime("%d/%m/%Y")
 
     times = [
         "08:00",
@@ -305,6 +316,8 @@ def availability(request):
             "bookings": bookings,
             "times": times,
             "booked_slots": booked_slots,
+            "selected_date": selected_date,
+            "selected_date_display": selected_date_display,
         },
     )
 
