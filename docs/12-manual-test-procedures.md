@@ -69,9 +69,9 @@ The following tests check that customers can navigate the website and complete t
 3. Select a room, date, start time and end time.
 4. Submit the booking.
 
-**Expected result:** The booking is saved against the logged-in customer and a confirmation message is displayed.
+**Expected result:** The booking is saved against the logged-in customer and the customer is redirected to a dedicated confirmation page displaying the booking reference, booking details and pending payment and approval information.
 
-**Actual result:** The booking was successfully created and displayed in My Bookings.
+**Actual result:** The booking was successfully created. The dedicated confirmation page displayed the correct booking reference and details, together with the pending payment and approval information.
 
 **Outcome:** Passed
 
@@ -236,6 +236,22 @@ The pages displayed correctly in both portrait and landscape orientations.
 
 **Outcome:** Passed.
 
+### Test 16 – Booking confirmation page
+
+**Procedure:**
+1. Submit a valid room booking.
+2. Check that the confirmation page displays the booking reference and details.
+3. Check that the pending payment and approval information is displayed.
+4. Refresh the confirmation page.
+5. Check that the same confirmation details remain displayed.
+6. Check My Bookings to ensure no duplicate booking has been created.
+
+**Expected result:** The confirmation page displays the correct booking information and explains that payment and approval are required. Refreshing the page does not create another booking.
+
+**Actual result:** The confirmation page displayed the correct information. Refreshing the page retained the same booking reference and did not create a duplicate booking.
+
+**Outcome:** Passed
+
 ## 5. Overall Test Results
 
 The manual tests recorded in this document were completed successfully.
@@ -248,6 +264,7 @@ Testing covered:
 - Correct storage and display of booking information.
 - Website usability and navigation.
 - Responsive display on desktop, mobile and tablet devices.
+- Booking confirmation and prevention of duplicate bookings.
 
 The results show that the main booking functions work as expected and that the website can be used across different screen sizes.
 

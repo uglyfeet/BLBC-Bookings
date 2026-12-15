@@ -5,7 +5,7 @@ The BLBC Booking System will be tested throughout development to ensure it meets
 The following types of testing will be carried out:
 
 - Manual testing of all user functionality.
-- Automatic testing of HTML and CSS
+- HTML and CSS validation using online validation tools.
 - Validation testing of all form inputs.
 - Responsiveness testing on desktop, tablet and mobile devices.
 - Browser compatibility testing.
@@ -76,7 +76,8 @@ The following manual tests were carried out during development and on the deploy
 | Test | Expected result | Outcome |
 |---|---|---|
 | Submit a booking with valid details | Booking request is accepted | Passed |
-| Email verification | Verification code is sent and accepted | Passed |
+| Customer registration and email verification | Verification link is sent and the account is activated after successful verification | Passed |
+| Booking confirmation page | Booking reference, details and pending payment/approval information are displayed; refreshing does not create a duplicate booking | Passed |
 | Submit a booking with missing required details | Validation prevents an incomplete booking | Passed |
 | Attempt to double-book a room | Conflicting booking is prevented | Passed |
 | Select a past booking time | Booking is rejected | Passed |

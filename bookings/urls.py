@@ -11,6 +11,11 @@ urlpatterns = [
     ),
     path("", views.home, name="home"),
     path("booking/", views.booking, name="booking"),
+    path(
+        "booking/confirmation/<str:booking_reference>/",
+        views.booking_confirmation,
+        name="booking_confirmation",
+    ),
     path("availability/", views.availability, name="availability"),
     path("terms/", views.terms, name="terms"),
     path(

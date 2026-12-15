@@ -216,15 +216,10 @@ def booking(request):
                     [customer.email],
                 )
 
-                messages.success(
-                    request,
-                    (
-                        "Your booking has been submitted. "
-                        f"Your reference is {booking_reference}."
-                    ),
+                return redirect(
+                    "booking_confirmation",
+                    booking_reference=booking_reference,
                 )
-
-                return redirect("booking")
 
     rooms = Room.objects.filter(available=True)
 
@@ -504,3 +499,20 @@ def delete_booking(request, booking_id):
     messages.success(request, "Your booking has been deleted.")
 
     return redirect("manage_bookings")
+
+
+@login_required
+def booking_confirmation(request, booking_reference):
+    """Display confirmation details for a submitted booking."""
+
+    booking = get_object_or_404(
+        Booking,
+        booking_reference=booking_reference,
+        customer=request.user.customer,
+    )
+
+    return render(
+        request,
+        "bookings/booking_confirmation.html",
+        {"booking": booking},
+    )
