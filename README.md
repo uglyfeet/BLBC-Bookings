@@ -2,9 +2,21 @@
 
 ## Overview
 
-BLBC Bookings is a web application that allows visitors to view church rooms, check availability and submit booking requests online. The system also provides an administration area for managing rooms and bookings.
+BLBC Bookings is a web application that allows visitors to view church rooms and check availability. Visitors can register for an account and, once their email address has been verified, log in to submit booking requests online and manage their bookings. The system also provides an administration area for managing rooms and bookings.
 
 This project has been developed as part of my Web Application Development Diploma.
+
+## Key Features
+
+- Customer registration and email verification.
+- Secure login for returning customers.
+- View available rooms and check booking availability.
+- Submit room booking requests.
+- Receive a booking reference and confirmation details.
+- View, amend and cancel personal bookings.
+- Prevent conflicting and past-date bookings.
+- Administration area for managing rooms and bookings.
+- Room images stored using Cloudinary.
 
 ## Project Status
 
@@ -39,7 +51,26 @@ Project planning and development documents are stored in the `docs` folder and i
 - [Testing Strategy](docs/09-testing-strategy.md)
 - [Deployment Plan](docs/10-deployment.md)
 - [Product Backlog](docs/11-product-backlog.md)
+- [Manual Test Procedures](docs/12-manual-test-procedures.md)
 
+## Testing
+
+The application has undergone manual testing to check its functionality, usability, data management and responsive design.
+
+Testing has been carried out using Chrome and Safari, on desktop, tablet and mobile devices.
+
+Detailed test procedures and results are available in:
+
+- [Testing Strategy and Evidence](docs/09-testing-strategy.md)
+- [Manual Test Procedures](docs/12-manual-test-procedures.md)
+
+## Installation and Deployment
+
+Instructions for setting up the application locally, configuring environment variables and deploying to Heroku are available in:
+
+- [Local Setup and Deployment Guide](docs/10-deployment.md)
+
+The application requires Python 3.12 and the dependencies listed in `requirements.txt`.
 
 ## Live Application
 
@@ -53,10 +84,10 @@ Project planning and development documents are stored in the `docs` folder and i
 - [Cloudinary](https://cloudinary.com/) – room image storage.
 - [Heroku](https://www.heroku.com/) – application hosting.
 
-HTML, CSS, & JavaScript All-in-One For Dummies. Very helpful book.
+- *HTML, CSS, & JavaScript All-in-One For Dummies* – used as a learning resource.
 
-Euan Mcleod for his insight into my logic and helping with designing features.
+- Euan Mcleod for his insight into my logic and helping with designing features.
 
-Anthony Basker for his insights into my coding and ideas for improving it.
+- Anthony Basker for his insights into my coding and ideas for improving it.
 
-Friends and family that have spent many hours testing each deployment for me.
+- Friends and family that have spent many hours testing each deployment for me.
