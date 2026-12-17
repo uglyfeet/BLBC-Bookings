@@ -252,6 +252,14 @@ The pages displayed correctly in both portrait and landscape orientations.
 
 **Outcome:** Passed
 
+## User Feedback
+
+Friends and family members were asked to review the improved booking system and provide feedback on its usability.
+
+The feedback was positive. Users felt that the website looked better and was easier to navigate and use.
+
+This feedback helped confirm that the improvements to the customer journey and booking process had made the application more user-friendly.
+
 ## 5. Overall Test Results
 
 The manual tests recorded in this document were completed successfully.
