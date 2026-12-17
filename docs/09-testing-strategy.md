@@ -48,6 +48,9 @@ Test results will be recorded during the development phase.
 ### Booking Updated
 ![Booking successfully updated](../assets/images/tests/booking-updated.png)
 
+### Booking Confirmation
+![Booking confirmation page](../assets/images/tests/booking-confirmation.png)
+
 ### Booking Deleted
 ![Booking successfully deleted](../assets/images/tests/booking-deleted.png)
 
